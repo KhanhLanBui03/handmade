@@ -75,11 +75,14 @@ export default function OnlineOrders() {
   const otherNameOf = (o) => (feeDrafts[o.id]?.name !== undefined ? feeDrafts[o.id].name : o.other_fee_name || '');
   const setFee = (id, patch) => setFeeDrafts((d) => ({ ...d, [id]: { ...d[id], ...patch } }));
 
-  // Sửa sản phẩm / ngày nhận / ghi chú trong đơn
+  // Sửa sản phẩm / ngày nhận / ghi chú / tiền ship / phí khác trong đơn
   const [editingId, setEditingId] = useState(null);
   const [draftItems, setDraftItems] = useState([]);
   const [draftDate, setDraftDate] = useState('');
   const [draftNote, setDraftNote] = useState('');
+  const [draftShip, setDraftShip] = useState('');
+  const [draftOtherFee, setDraftOtherFee] = useState('');
+  const [draftOtherFeeName, setDraftOtherFeeName] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
   const sellables = useMemo(() => products.flatMap(sellablesOf), [products]);
@@ -89,10 +92,19 @@ export default function OnlineOrders() {
     setDraftItems((order.items || []).map((i) => ({ ...i, quantity: String(i.quantity), price: String(i.price) })));
     setDraftDate(order.receive_date || '');
     setDraftNote(order.note || '');
+    const currentShip = order.shipping_fee !== undefined && order.shipping_fee !== null ? order.shipping_fee : shipOf(order);
+    const currentOther = order.other_fee !== undefined && order.other_fee !== null ? order.other_fee : otherOf(order);
+    const currentOtherName = order.other_fee_name || otherNameOf(order) || '';
+    setDraftShip(Number(currentShip) > 0 ? String(currentShip) : '');
+    setDraftOtherFee(Number(currentOther) > 0 ? String(currentOther) : '');
+    setDraftOtherFeeName(currentOtherName);
   };
   const cancelEdit = () => {
     setEditingId(null);
     setDraftItems([]);
+    setDraftShip('');
+    setDraftOtherFee('');
+    setDraftOtherFeeName('');
   };
   const updateDraftItem = (idx, patch) =>
     setDraftItems((list) => list.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
@@ -131,15 +143,27 @@ export default function OnlineOrders() {
       price: toNumber(i.price),
     }));
     const total_amount = items.reduce((s, i) => s + i.quantity * i.price, 0);
+    const ship = toNumber(draftShip);
+    const other = toNumber(draftOtherFee);
+    const otherName = draftOtherFeeName.trim();
     const patch = {
       items,
       total_amount,
       receive_date: draftDate || null,
       note: draftNote.trim() || null,
+      shipping_fee: ship,
+      other_fee: other,
+      other_fee_name: other > 0 ? otherName || null : null,
     };
     const { data, error } = await supabase.from('customer_orders').update(patch).eq('id', editingId).select().single();
     setSavingEdit(false);
-    if (error) return alert('Không lưu được thay đổi: ' + error.message);
+    if (error) {
+      return alert(
+        /shipping_fee|other_fee/.test(error.message || '')
+          ? 'Chưa có cột tiền ship / phí khác cho đơn online. Mở Supabase → SQL Editor, chạy file supabase/customer_orders.sql rồi thử lại.'
+          : 'Không lưu được thay đổi: ' + error.message,
+      );
+    }
     replace(data);
     cancelEdit();
   };
@@ -490,9 +514,61 @@ export default function OnlineOrders() {
                           </button>
                         </div>
 
-                        <div className="flex items-center justify-between border-t border-line pt-2 text-sm">
-                          <span className="text-muted">Tiền hàng mới</span>
-                          <span className="text-base font-semibold text-brick">{formatVND(draftSubtotal)}</span>
+                        <div className="mt-3 space-y-2.5 border-t border-line pt-3 text-sm">
+                          <div className="flex items-center justify-between">
+                            <span className="text-muted">Tiền hàng mới</span>
+                            <span className="font-semibold text-ink">{formatVND(draftSubtotal)}</span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3">
+                            <label htmlFor={`edit-ship-${o.id}`} className="text-muted">Tiền ship</label>
+                            <input
+                              id={`edit-ship-${o.id}`}
+                              type="text"
+                              inputMode="numeric"
+                              value={draftShip ? toNumber(draftShip).toLocaleString('vi-VN') : ''}
+                              onChange={(e) => setDraftShip(e.target.value)}
+                              placeholder={o.delivery_method === 'pickup' ? 'Tự lấy — để trống' : 'Shop điền, VD: 30.000'}
+                              className="input h-9 w-44 text-right text-sm"
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="shrink-0 text-muted">Phí khác</span>
+                            <div className="flex min-w-0 gap-2">
+                              <input
+                                type="text"
+                                list="online-fee-names"
+                                autoComplete="off"
+                                value={draftOtherFeeName}
+                                onChange={(e) => {
+                                  const v = e.target.value;
+                                  setDraftOtherFeeName(v);
+                                  const hit = feeNames.find((f) => f.name.toLowerCase() === v.trim().toLowerCase());
+                                  if (hit && hit.amount && !draftOtherFee) setDraftOtherFee(String(hit.amount));
+                                }}
+                                placeholder="Tên: thiệp, gói quà..."
+                                aria-label="Tên phí khác"
+                                className="input h-9 min-w-0 flex-1 text-sm"
+                              />
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                value={draftOtherFee ? toNumber(draftOtherFee).toLocaleString('vi-VN') : ''}
+                                onChange={(e) => setDraftOtherFee(e.target.value)}
+                                placeholder="Số tiền"
+                                aria-label="Số tiền phí khác"
+                                className="input h-9 w-28 text-right text-sm"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between border-t border-line pt-2">
+                            <span className="font-medium">Tổng thanh toán mới</span>
+                            <span className="text-lg font-semibold text-brick">
+                              {formatVND(draftSubtotal + toNumber(draftShip) + toNumber(draftOtherFee))}
+                            </span>
+                          </div>
                         </div>
                       </div>
                     ) : (
