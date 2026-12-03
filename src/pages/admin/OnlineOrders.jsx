@@ -65,7 +65,7 @@ export default function OnlineOrders() {
   const [busyId, setBusyId] = useState(null);
   const [products, setProducts] = useState([]);
   const [peek, setPeek] = useState(null); // { product, name } đang xem chi tiết
-  const invoice = useInvoiceExport(); // tải / in phiếu mua hàng
+  const invoice = useInvoiceExport(products); // tải / in phiếu mua hàng
   const [shipDrafts, setShipDrafts] = useState({}); // tiền ship đang nhập cho từng đơn mới { id: '30000' }
   const shipOf = (o) => (shipDrafts[o.id] !== undefined ? toNumber(shipDrafts[o.id]) : Number(o.shipping_fee) || 0);
   // Phí khác (tên + số tiền) đang nhập cho từng đơn mới

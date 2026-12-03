@@ -28,7 +28,7 @@ const BLOCKED_MSG =
  * xóa, in / gửi ảnh. Tự quản lý trạng thái sửa; báo cho trang cha qua setOrders.
  */
 export default function InvoiceList({ orders, setOrders, products, costOf }) {
-  const invoice = useInvoiceExport();
+  const invoice = useInvoiceExport(products);
 
   const [editingId, setEditingId] = useState(null);
   const [draftItems, setDraftItems] = useState([]);

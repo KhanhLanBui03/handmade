@@ -64,7 +64,7 @@ export default function Dashboard() {
     setRecordOnReceiveDate(Boolean(val && val <= todayStr));
   };
   const [lastOrder, setLastOrder] = useState(null); // hóa đơn vừa lưu, để gửi/in cho khách
-  const invoice = useInvoiceExport();
+  const invoice = useInvoiceExport(products);
 
   useEffect(() => {
     async function fetchData() {

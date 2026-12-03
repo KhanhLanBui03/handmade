@@ -87,7 +87,25 @@ export const InvoicePrint = React.forwardRef(({ order }, ref) => {
             {items.map((item, idx) => (
               <tr key={idx} style={{ borderBottom: `1px solid ${C.line}` }}>
                 <td className="py-3.5 pl-4 pr-2" style={{ color: C.muted }}>{idx + 1}</td>
-                <td className="px-2 py-3.5 font-medium">{item.product_name}</td>
+                <td className="px-2 py-3 font-medium">
+                  <div className="flex items-center gap-3">
+                    {item.image && (
+                      <img
+                        src={item.image}
+                        alt=""
+                        className="shrink-0 object-cover"
+                        style={{
+                          width: 44,
+                          height: 44,
+                          borderRadius: 8,
+                          border: `1px solid ${C.line}`,
+                          background: C.blueSoft,
+                        }}
+                      />
+                    )}
+                    <span>{item.product_name}</span>
+                  </div>
+                </td>
                 <td className="px-2 py-3.5 text-center">{item.quantity}</td>
                 <td className="px-2 py-3.5 text-right" style={{ color: C.muted }}>{vnd(item.price)}</td>
                 <td className="py-3.5 pl-2 pr-4 text-right font-semibold">{vnd(item.quantity * item.price)}</td>
