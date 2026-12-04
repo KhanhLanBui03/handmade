@@ -5,15 +5,7 @@ import { CONTACT, formatVND, getCover, parsePrice } from '../../lib/format';
 import { useCart } from '../../lib/cart-context';
 import { Stepper } from '../cart/CartDrawer';
 import { getVariants } from '../../lib/variants';
-
-// Khóa cuộn trang khi mở cửa sổ; trả về hàm mở khóa
-function lockPageScroll() {
-  const prev = document.body.style.overflow;
-  document.body.style.overflow = 'hidden';
-  return () => {
-    document.body.style.overflow = prev;
-  };
-}
+import { lockBodyScroll } from '../../lib/scrollLock';
 
 export default function ProductModal({ product, onClose }) {
   const [active, setActive] = useState(0);
@@ -109,8 +101,8 @@ export default function ProductModal({ product, onClose }) {
 
   // Khóa cuộn trang, focus nút đóng, Esc để đóng, phím mũi tên đổi ảnh
   useEffect(() => {
-    const unlock = lockPageScroll();
-    closeRef.current?.focus();
+    const unlock = lockBodyScroll();
+    closeRef.current?.focus({ preventScroll: true });
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
       const el = trackRef.current;
@@ -130,10 +122,11 @@ export default function ProductModal({ product, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="product-title">
       <motion.div
-        className="absolute inset-0 bg-ink/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-ink/50"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
         onClick={onClose}
       />
 
@@ -142,7 +135,7 @@ export default function ProductModal({ product, onClose }) {
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 40 }}
-        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
       >
         <button
           ref={closeRef}

@@ -20,6 +20,7 @@ import { useCart } from '../../lib/cart-context';
 import { supabase } from '../../lib/supabase';
 import { CONTACT, formatVND, shortId } from '../../lib/format';
 import { DateField } from '../admin/ui';
+import { lockBodyScroll } from '../../lib/scrollLock';
 
 const INFO_KEY = 'tramhoanho:customer';
 const loadInfo = () => {
@@ -41,13 +42,12 @@ export default function CartDrawer() {
   // Mở ngăn: khóa cuộn trang, Esc để đóng
   useEffect(() => {
     if (!isOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeRef.current?.focus();
+    const unlock = lockBodyScroll();
+    closeRef.current?.focus({ preventScroll: true });
     const onKey = (e) => e.key === 'Escape' && closeCart();
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = prev;
+      unlock();
       window.removeEventListener('keydown', onKey);
     };
   }, [isOpen, closeCart]);
@@ -64,10 +64,11 @@ export default function CartDrawer() {
       {cart.isOpen && (
         <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={title}>
           <motion.div
-            className="absolute inset-0 bg-ink/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-ink/50"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             onClick={close}
           />
           <motion.aside
@@ -75,7 +76,7 @@ export default function CartDrawer() {
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
           >
             <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line px-4">
               {step === 'checkout' && (
