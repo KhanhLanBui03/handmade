@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { format } from 'date-fns';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   X,
@@ -30,7 +29,6 @@ const loadInfo = () => {
     return {};
   }
 };
-const today = () => format(new Date(), 'yyyy-MM-dd');
 
 export default function CartDrawer() {
   const cart = useCart();
@@ -297,7 +295,7 @@ function CheckoutStep({ onDone }) {
           <label htmlFor="co-date" className="label">
             Ngày nhận hàng <span className="text-brick">*</span>
           </label>
-          <DateField id="co-date" value={receiveDate} onChange={setReceiveDate} min={today()} required />
+          <DateField id="co-date" value={receiveDate} onChange={setReceiveDate} required />
         </div>
 
         <div>
