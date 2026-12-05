@@ -188,7 +188,7 @@ export function Spinner({ className = '' }) {
 export function Thumb({ src, alt = '', className = 'size-12' }) {
   return (
     <div className={`${className} shrink-0 overflow-hidden rounded-lg bg-paper-dim ring-1 ring-line`}>
-      {src ? <img src={src} alt={alt} className="size-full object-cover" /> : null}
+      {src ? <img src={src} alt={alt} loading="lazy" className="size-full object-cover" /> : null}
     </div>
   );
 }

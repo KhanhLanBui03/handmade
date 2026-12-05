@@ -13,6 +13,7 @@ import {
   Calculator,
 } from '@phosphor-icons/react';
 import { supabase } from '../../lib/supabase';
+import { uploadProductMedia } from '../../lib/mediaUpload';
 import { formatVND, parsePrice } from '../../lib/format';
 import { Spinner } from '../../components/admin/ui';
 
@@ -128,17 +129,7 @@ export default function ProductForm() {
       setUploading(true);
       const uploaded = [];
       for (const file of files) {
-        const fileExt = file.name.split('.').pop();
-        const filePath = `${Math.random()}.${fileExt}`;
-        const isVideo = file.type.startsWith('video/');
-
-        const { error: uploadError } = await supabase.storage.from('product-images').upload(filePath, file);
-        if (uploadError) throw uploadError;
-
-        const {
-          data: { publicUrl },
-        } = supabase.storage.from('product-images').getPublicUrl(filePath);
-        uploaded.push({ type: isVideo ? 'video' : 'image', src: publicUrl });
+        uploaded.push(await uploadProductMedia(file));
       }
       setFormData((f) => ({ ...f, media: [...f.media, ...uploaded] }));
     } catch (error) {
